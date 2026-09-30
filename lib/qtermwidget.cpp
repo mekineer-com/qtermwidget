@@ -187,7 +187,11 @@ void QTermWidget::matchFound(int startColumn, int startLine, int endColumn, int 
 {
     ScreenWindow* sw = m_impl->m_terminalDisplay->screenWindow();
     //qDebug() << "Scroll to" << startLine;
-    sw->scrollTo(startLine);
+    const int fontHeight = m_impl->m_terminalDisplay->fontHeight();
+    const int hiddenLines = m_renderTopOffset < 0 && fontHeight > 0
+        ? (-m_renderTopOffset + fontHeight - 1) / fontHeight
+        : 0;
+    sw->scrollTo(startLine - hiddenLines);
     sw->setTrackOutput(false);
     sw->notifyOutputChanged();
     sw->setSelectionStart(startColumn, startLine - sw->currentLine(), false);
@@ -551,6 +555,7 @@ void QTermWidget::sendKeyEvent(QKeyEvent *e)
 
 void QTermWidget::setRenderTopOffset(int pixels)
 {
+    m_renderTopOffset = pixels;
     m_impl->m_terminalDisplay->setRenderTopOffset(pixels);
 }
 

@@ -352,6 +352,7 @@ private:
     void init(int startnow);
     TermWidgetImpl * m_impl;
     SearchBar* m_searchBar;
+    int m_renderTopOffset = 0;
     int m_searchBarBottomInset = 0;
     QVBoxLayout *m_layout;
     QTranslator *m_translator;
