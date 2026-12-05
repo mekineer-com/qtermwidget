@@ -3464,6 +3464,7 @@ void TerminalDisplay::dropEvent(QDropEvent* event)
         return;
       }
     }
+    bracketText(dropText);
   }
 
   emit sendStringToEmu(dropText.toLocal8Bit().constData());
