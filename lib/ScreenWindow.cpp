@@ -139,9 +139,9 @@ void ScreenWindow::setSelectionStart( int column , int line , bool columnMode )
     emit selectionChanged();
 }
 
-void ScreenWindow::setSelectionEnd( int column , int line )
+void ScreenWindow::setSelectionEnd( int column , int line , std::optional<bool> endsAtLineBreak )
 {
-    _screen->setSelectionEnd( column , qMin(line + currentLine(),endWindowLine()) );
+    _screen->setSelectionEnd( column , qMin(line + currentLine(),endWindowLine()) , endsAtLineBreak );
 
     _bufferNeedsUpdate = true;
     emit selectionChanged();
