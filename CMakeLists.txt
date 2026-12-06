@@ -156,6 +156,9 @@ if(QTERMWIDGET_BUILD_TESTS)
     target_include_directories(urlfilter_test PRIVATE lib)
     target_link_libraries(urlfilter_test ${QTERMWIDGET_LIBRARY_NAME} Qt6::Widgets)
     add_test(NAME urlfilter_test COMMAND urlfilter_test)
+    add_executable(drop_test test/drop_test.cpp)
+    target_link_libraries(drop_test PRIVATE ${QTERMWIDGET_LIBRARY_NAME} Qt6::Widgets)
+    add_test(NAME drop_test COMMAND drop_test -platform offscreen)
 endif()
 set_target_properties( ${QTERMWIDGET_LIBRARY_NAME} PROPERTIES
                        SOVERSION ${QTERMWIDGET_VERSION_MAJOR}

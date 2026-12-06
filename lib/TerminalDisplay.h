@@ -206,7 +206,7 @@ public:
     void emitSelection(bool useXselection,bool appendReturn);
 
     /** change and wrap text corresponding to paste mode **/
-    void bracketText(QString& text) const;
+    bool bracketText(QString& text, bool force = false) const;
 
     /**
      * Sets the shape of the keyboard cursor.  This is the cursor drawn
@@ -587,7 +587,7 @@ signals:
     void overrideShortcutCheck(QKeyEvent* keyEvent,bool& override);
 
    void isBusySelecting(bool);
-   void sendStringToEmu(const char*);
+   void sendStringToEmu(const char*, int length);
 
    // qtermwidget signals
 	void copyAvailable(bool);

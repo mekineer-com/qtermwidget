@@ -584,7 +584,12 @@ void QTermWidget::sessionFinished()
 
 void QTermWidget::bracketText(QString& text)
 {
-    m_impl->m_terminalDisplay->bracketText(text);
+    bracketPaste(text);
+}
+
+bool QTermWidget::bracketPaste(QString& text, bool force)
+{
+    return m_impl->m_terminalDisplay->bracketText(text, force);
 }
 
 void QTermWidget::disableBracketedPasteMode(bool disable)

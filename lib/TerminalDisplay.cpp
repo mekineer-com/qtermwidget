@@ -2985,13 +2985,15 @@ void TerminalDisplay::emitSelection(bool useXselection,bool appendReturn)
   }
 }
 
-void TerminalDisplay::bracketText(QString& text) const
+bool TerminalDisplay::bracketText(QString& text, bool force) const
 {
-    if (bracketedPasteMode() && !_disabledBracketedPasteMode)
-    {
-        text.prepend(QLatin1String("\033[200~"));
-        text.append(QLatin1String("\033[201~"));
-    }
+    if (!force && (!bracketedPasteMode() || _disabledBracketedPasteMode))
+        return false;
+    // Render a literal closing marker as text; only our final marker ends the paste.
+    text.replace(QLatin1String("\033[201~"), QLatin1String("^[[201~"));
+    text.prepend(QLatin1String("\033[200~"));
+    text.append(QLatin1String("\033[201~"));
+    return true;
 }
 
 bool TerminalDisplay::multilineConfirmation(const QString& text)
@@ -3455,24 +3457,18 @@ void TerminalDisplay::dropEvent(QDropEvent* event)
   else
   {
     dropText = event->mimeData()->text();
-
     dropText.replace(QLatin1String("\r\n"), QLatin1String("\n"));
     dropText.replace(QLatin1Char('\n'), QLatin1Char('\r'));
     if (_trimPastedTrailingNewlines)
-    {
       dropText.replace(QRegularExpression(QStringLiteral("\\r+$")), QString());
-    }
-    if (_confirmMultilinePaste && dropText.contains(QLatin1Char('\r')))
-    {
-      if (!multilineConfirmation(dropText))
-      {
-        return;
-      }
-    }
-    bracketText(dropText);
   }
 
-  emit sendStringToEmu(dropText.toLocal8Bit().constData());
+  if (_confirmMultilinePaste && (dropText.contains(QLatin1Char('\r')) || dropText.contains(QLatin1Char('\n')))
+      && !multilineConfirmation(dropText))
+    return;
+  bracketText(dropText);
+  const QByteArray bytes = dropText.toLocal8Bit();
+  emit sendStringToEmu(bytes.constData(), bytes.size());
   event->setDropAction(Qt::CopyAction);
   event->accept();
 }

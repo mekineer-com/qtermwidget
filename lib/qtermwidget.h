@@ -241,6 +241,7 @@ public:
 
     /** change and wrap text corresponding to paste mode **/
     void bracketText(QString& text) override;
+    bool bracketPaste(QString& text, bool force = false);
 
     /** forcefully disable bracketed paste mode **/
     void disableBracketedPasteMode(bool disable) override;
