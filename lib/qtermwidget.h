@@ -183,6 +183,8 @@ public:
      * be inserted into the returned text at the end of each terminal line.
      */
     QString selectedText(bool preserveLineBreaks = true) override;
+    /** Returns the selection using the same line-break mode as Copy. */
+    QString selectedTextForCopy() const;
 
     void setMonitorActivity(bool) override;
     void setMonitorSilence(bool) override;

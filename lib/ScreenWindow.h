@@ -126,7 +126,7 @@ public:
      * Sets the end of the selection to the given @p line and @p column within
      * the window.
      */
-    void setSelectionEnd( int column , int line , std::optional<bool> endsAtLineBreak = {} );
+    void setSelectionEnd( int column , int line , std::optional<bool> endsAtLineBreak = {}, bool startsAtLineBreak = false );
     /**
      * Retrieves the start of the selection within the window.
      */

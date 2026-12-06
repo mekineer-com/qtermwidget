@@ -2464,6 +2464,8 @@ void TerminalDisplay::extendSelection( const QPoint& position )
   }
 
   int offset = 0;
+  bool startsAtLineBreak = false;
+  std::optional<bool> endsAtLineBreak;
   if ( !_wordSelectionMode && !_lineSelectionMode )
   {
     int i;
@@ -2496,6 +2498,12 @@ void TerminalDisplay::extendSelection( const QPoint& position )
             right.rx()++;  // will be balanced later because of offset=-1;
         }*/
       }
+    }
+
+    if (!_columnSelectionMode)
+    {
+      startsAtLineBreak = left.x() == _usedColumns;
+      endsAtLineBreak = right.x() == 0;
     }
 
     // Pick which is start (ohere) and which is extension (here)
@@ -2536,12 +2544,7 @@ void TerminalDisplay::extendSelection( const QPoint& position )
   }
   else
   {
-     // Keep the exclusive mouse endpoint: column zero of the next row and
-     // the right edge of this row otherwise map to the same inclusive cell.
-     std::optional<bool> endsAtLineBreak;
-     if (!_wordSelectionMode && !_lineSelectionMode)
-         endsAtLineBreak = (offset == -1 ? here : ohere).x() == 0;
-     _screenWindow->setSelectionEnd( here.x()+offset , here.y(), endsAtLineBreak );
+     _screenWindow->setSelectionEnd( here.x()+offset , here.y(), endsAtLineBreak, startsAtLineBreak );
   }
 
 }
@@ -2568,7 +2571,7 @@ void TerminalDisplay::mouseReleaseEvent(QMouseEvent* ev)
     {
       if ( _actSel > 1 )
       {
-          setSelection(  _screenWindow->selectedText(_preserveLineBreaks)  );
+          setSelection(selectedTextForCopy());
       }
 
       _actSel = 0;
@@ -2727,7 +2730,7 @@ void TerminalDisplay::mouseDoubleClickEvent(QMouseEvent* ev)
 
      _screenWindow->setSelectionEnd( endSel.x() , endSel.y() );
 
-     setSelection( _screenWindow->selectedText(_preserveLineBreaks) );
+     setSelection(selectedTextForCopy());
    }
 
   _possibleTripleClick=true;
@@ -2844,7 +2847,7 @@ void TerminalDisplay::mouseTripleClickEvent(QMouseEvent* ev)
 
   _screenWindow->setSelectionEnd( _columns - 1 , _iPntSel.y() );
 
-  setSelection(_screenWindow->selectedText(_preserveLineBreaks));
+  setSelection(selectedTextForCopy());
 
   _iPntSel.ry() += _scrollBar->value();
 }
@@ -3027,12 +3030,14 @@ void TerminalDisplay::setSelection(const QString& t)
     }
 }
 
+QString TerminalDisplay::selectedTextForCopy() const
+{
+  return _screenWindow ? _screenWindow->selectedText(_preserveLineBreaks) : QString();
+}
+
 void TerminalDisplay::copyClipboard()
 {
-  if ( !_screenWindow )
-      return;
-
-  QString text = _screenWindow->selectedText(_preserveLineBreaks);
+  const QString text = selectedTextForCopy();
   if (!text.isEmpty())
     QApplication::clipboard()->setText(text);
 }

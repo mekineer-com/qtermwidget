@@ -433,8 +433,11 @@ public:
      *
      * @param column The column index of the last character in the selection.
      * @param line The line index of the last character in the selection.
+     * @param endsAtLineBreak Whether a plain mouse drag includes the final break.
+     *        Other selection modes use nullopt to retain end-of-text behavior.
+     * @param startsAtLineBreak Whether the earlier boundary is past the last cell of its row.
      */
-    void setSelectionEnd(const int column, const int line, std::optional<bool> endsAtLineBreak = {});
+    void setSelectionEnd(const int column, const int line, std::optional<bool> endsAtLineBreak = {}, bool startsAtLineBreak = false);
 
     /**
      * Retrieves the start of the selection or the cursor position if there
@@ -686,6 +689,7 @@ private:
     int selBottomRight;    // Bottom Right Location.
     bool blockSelectionMode;  // Column selection mode
     std::optional<bool> selectionEndsAtLineBreak;
+    bool selectionStartsAtLineBreak = false;
 
     // effective colors and rendition ------------
     CharacterColor effectiveForeground; // These are derived from

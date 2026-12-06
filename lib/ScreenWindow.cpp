@@ -98,9 +98,6 @@ void ScreenWindow::fillUnusedArea()
 // goes beyond the end of the screen, the index of the line at the end
 // of the screen.
 //
-// when passing a line number to a Screen method, the line number should
-// never be more than endWindowLine()
-//
 int ScreenWindow::endWindowLine() const
 {
     return qMin(currentLine() + windowLines() - 1,
@@ -133,15 +130,16 @@ void ScreenWindow::getSelectionEnd( int& column , int& line )
 }
 void ScreenWindow::setSelectionStart( int column , int line , bool columnMode )
 {
-    _screen->setSelectionStart( column , qMin(line + currentLine(),endWindowLine())  , columnMode);
+    // A drag can reverse after auto-scroll has moved its anchor off screen.
+    _screen->setSelectionStart( column , qBound(0, line + currentLine(), lineCount() - 1), columnMode);
 
     _bufferNeedsUpdate = true;
     emit selectionChanged();
 }
 
-void ScreenWindow::setSelectionEnd( int column , int line , std::optional<bool> endsAtLineBreak )
+void ScreenWindow::setSelectionEnd( int column , int line , std::optional<bool> endsAtLineBreak, bool startsAtLineBreak )
 {
-    _screen->setSelectionEnd( column , qMin(line + currentLine(),endWindowLine()) , endsAtLineBreak );
+    _screen->setSelectionEnd( column , qMin(line + currentLine(),endWindowLine()) , endsAtLineBreak, startsAtLineBreak );
 
     _bufferNeedsUpdate = true;
     emit selectionChanged();

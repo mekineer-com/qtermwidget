@@ -1104,7 +1104,10 @@ void Screen::moveImage(int dest, int sourceBegin, int sourceEnd)
         else
         {
             if (selTopLeft < 0)
+            {
                 selTopLeft = 0;
+                selectionStartsAtLineBreak = false;
+            }
         }
 
         if (beginIsTL)
@@ -1242,15 +1245,20 @@ void Screen::setSelectionStart(const int x, const int y, const bool mode)
     selTopLeft = selBegin;
     blockSelectionMode = mode;
     selectionEndsAtLineBreak.reset();
+    selectionStartsAtLineBreak = false;
 }
 
-void Screen::setSelectionEnd( const int x, const int y, std::optional<bool> endsAtLineBreak)
+void Screen::setSelectionEnd( const int x, const int y, std::optional<bool> endsAtLineBreak, bool startsAtLineBreak)
 {
     if (selBegin == -1)
         return;
 
-    int endPos =  loc(x,y);
+    // Keep a leading break on its own row, not at column zero of the next.
+    int endPos = loc(x,y);
+    if (startsAtLineBreak && x == columns)
+        --endPos;
     selectionEndsAtLineBreak = endsAtLineBreak;
+    selectionStartsAtLineBreak = startsAtLineBreak;
 
     if (endPos < selBegin)
     {
@@ -1260,7 +1268,7 @@ void Screen::setSelectionEnd( const int x, const int y, std::optional<bool> ends
     else
     {
         /* FIXME, HACK to correct for x too far to the right... */
-        if (x == columns)
+        if (x == columns && !startsAtLineBreak)
             endPos--;
 
         selTopLeft = selBegin;
@@ -1290,7 +1298,7 @@ bool Screen::isSelected( const int x,const int y) const
     }
 
     int pos = loc(x,y);
-    return pos >= selTopLeft && pos <= selBottomRight && columnInSelection;
+    return pos >= selTopLeft + selectionStartsAtLineBreak && pos <= selBottomRight && columnInSelection;
 }
 
 QString Screen::selectedText(bool preserveLineBreaks) const
@@ -1316,7 +1324,15 @@ void Screen::writeSelectionToStream(TerminalCharacterDecoder* decoder ,
 {
     if (!isSelectionValid())
         return;
-    writeToStream(decoder,selTopLeft,selBottomRight,preserveLineBreaks,selectionEndsAtLineBreak);
+    int start = selTopLeft;
+    if (selectionStartsAtLineBreak)
+    {
+        // The last cell marks the row of the break; none of its text was selected.
+        copyLineToStream(start / columns, 0, 0, decoder, true, preserveLineBreaks);
+        ++start;
+    }
+    if (start <= selBottomRight)
+        writeToStream(decoder,start,selBottomRight,preserveLineBreaks,selectionEndsAtLineBreak);
 }
 
 void Screen::writeToStream(TerminalCharacterDecoder* decoder,
@@ -1384,8 +1400,7 @@ int Screen::copyLineToStream(int line ,
     {
         const int lineLength = history->getLineLen(line);
 
-        // ensure that start position is before end of line
-        start = qMin(start,qMax(0,lineLength-1));
+        start = qMin(start,lineLength);
 
         // retrieve line from history buffer.  It is assumed
         // that the history buffer does not store trailing white space
@@ -1503,7 +1518,10 @@ void Screen::addHistLine()
             else
             {
                 if (selTopLeft < 0)
+                {
                     selTopLeft = 0;
+                    selectionStartsAtLineBreak = false;
+                }
             }
 
             if (beginIsTL)

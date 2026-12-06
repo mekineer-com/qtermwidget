@@ -751,6 +751,11 @@ QString QTermWidget::selectedText(bool preserveLineBreaks)
     return m_impl->m_terminalDisplay->screenWindow()->screen()->selectedText(preserveLineBreaks);
 }
 
+QString QTermWidget::selectedTextForCopy() const
+{
+    return m_impl->m_terminalDisplay->selectedTextForCopy();
+}
+
 void QTermWidget::setMonitorActivity(bool enabled)
 {
     m_impl->m_session->setMonitorActivity(enabled);

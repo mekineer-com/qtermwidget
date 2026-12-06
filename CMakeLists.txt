@@ -159,6 +159,10 @@ if(QTERMWIDGET_BUILD_TESTS)
     add_executable(drop_test test/drop_test.cpp)
     target_link_libraries(drop_test PRIVATE ${QTERMWIDGET_LIBRARY_NAME} Qt6::Widgets)
     add_test(NAME drop_test COMMAND drop_test -platform offscreen)
+    find_package(Qt6Test REQUIRED)
+    add_executable(selection_test test/selection_test.cpp)
+    target_link_libraries(selection_test PRIVATE ${QTERMWIDGET_LIBRARY_NAME} Qt6::Widgets Qt6::Test)
+    add_test(NAME selection_test COMMAND selection_test -platform offscreen)
 endif()
 set_target_properties( ${QTERMWIDGET_LIBRARY_NAME} PROPERTIES
                        SOVERSION ${QTERMWIDGET_VERSION_MAJOR}
