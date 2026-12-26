@@ -756,6 +756,16 @@ QString QTermWidget::selectedTextForCopy() const
     return m_impl->m_terminalDisplay->selectedTextForCopy();
 }
 
+int QTermWidget::reportedMouseCell(const QPointF &position) const
+{
+    auto *display = m_impl->m_terminalDisplay;
+    if (display->usesMouse() || !display->rect().contains(position.toPoint()))
+        return -1;
+    int row, col;
+    display->getCharacterPosition(position, row, col);
+    return row * (display->columns() + 1) + col;
+}
+
 void QTermWidget::setMonitorActivity(bool enabled)
 {
     m_impl->m_session->setMonitorActivity(enabled);

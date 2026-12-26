@@ -185,6 +185,8 @@ public:
     QString selectedText(bool preserveLineBreaks = true) override;
     /** Returns the selection using the same line-break mode as Copy. */
     QString selectedTextForCopy() const;
+    /** Cell in mouse report order, or -1 when the terminal owns the mouse. */
+    int reportedMouseCell(const QPointF &position) const;
 
     void setMonitorActivity(bool) override;
     void setMonitorSilence(bool) override;
