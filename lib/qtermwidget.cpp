@@ -763,6 +763,8 @@ int QTermWidget::reportedMouseCell(const QPointF &position) const
         return -1;
     int row, col;
     display->getCharacterPosition(position, row, col);
+    if (display->screenWindow()->isSelected(col, row))
+        return -1;
     return row * (display->columns() + 1) + col;
 }
 

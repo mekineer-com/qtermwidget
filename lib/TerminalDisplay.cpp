@@ -2128,11 +2128,10 @@ void TerminalDisplay::mousePressEvent(QMouseEvent* ev)
       _preserveLineBreaks = !( ( ev->modifiers() & Qt::ControlModifier ) && !(ev->modifiers() & Qt::AltModifier) );
       _columnSelectionMode = (ev->modifiers() & Qt::AltModifier) && (ev->modifiers() & Qt::ControlModifier);
 
+      // A new app selection also supersedes the previous Shift selection.
+      _screenWindow->clearSelection();
       if (_mouseMarks || (ev->modifiers() & Qt::ShiftModifier))
       {
-         _screenWindow->clearSelection();
-
-        //emit clearSelectionSignal();
         pos.ry() += _scrollBar->value();
         _iPntSel = _pntSel = pos;
         _actSel = 1; // left mouse button pressed but nothing selected yet.
