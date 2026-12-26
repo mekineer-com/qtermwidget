@@ -2278,10 +2278,8 @@ void TerminalDisplay::mouseMoveEvent(QMouseEvent* ev)
   // for auto-hiding the cursor, we need mouseTracking
   if (ev->buttons() == Qt::NoButton ) return;
 
-  // if the terminal is interested in mouse movements
-  // then emit a mouse movement signal, unless the shift
-  // key is being held down, which overrides this.
-  if (!_mouseMarks && !(ev->modifiers() & Qt::ShiftModifier))
+  // A press inside selected text belongs to us, even after Shift is released.
+  if (dragInfo.state != diPending && !_mouseMarks && !(ev->modifiers() & Qt::ShiftModifier))
   {
     int button = 3;
     if (ev->buttons() & Qt::LeftButton)
@@ -2313,7 +2311,6 @@ void TerminalDisplay::mouseMoveEvent(QMouseEvent* ev)
       // we've left the drag square, we can start a real drag operation now
       emit isBusySelecting(false); // Ok.. we can breath again.
 
-       _screenWindow->clearSelection();
       doDrag();
     }
     return;
@@ -3481,9 +3478,13 @@ void TerminalDisplay::dropEvent(QDropEvent* event)
 void TerminalDisplay::doDrag()
 {
   dragInfo.state = diDragging;
+  const QString text = selectedTextForCopy();
+  _screenWindow->clearSelection();
+  if (text.isEmpty())
+    return;
   dragInfo.dragObject = new QDrag(this);
   QMimeData *mimeData = new QMimeData;
-  mimeData->setText(QApplication::clipboard()->text(QClipboard::Selection));
+  mimeData->setText(text);
   dragInfo.dragObject->setMimeData(mimeData);
   dragInfo.dragObject->exec(Qt::CopyAction);
   // Don't delete the QTextDrag object.  Qt will delete it when it's done with it.
