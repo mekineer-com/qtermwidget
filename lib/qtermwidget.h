@@ -176,6 +176,7 @@ public:
     void setSelectionEnd(int row, int column) override;
     void getSelectionStart(int& row, int& column) override;
     void getSelectionEnd(int& row, int& column) override;
+    void clearSelection();
 
     /**
      * Returns the currently selected text.
@@ -346,7 +347,6 @@ private slots:
     void findNext();
     void findPrevious();
     void matchFound(int startColumn, int startLine, int endColumn, int endLine);
-    void noMatchFound();
     /**
      * Emulation::cursorChanged() signal propagates to here and QTermWidget
      * sends the specified cursor states to the terminal display
