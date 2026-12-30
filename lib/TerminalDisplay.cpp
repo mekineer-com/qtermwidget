@@ -2997,25 +2997,22 @@ bool TerminalDisplay::bracketText(QString& text, bool force) const
 
 bool TerminalDisplay::multilineConfirmation(const QString& text)
 {
-    QMessageBox confirmation(this);
-    confirmation.setWindowTitle(tr("Paste multiline text"));
-    confirmation.setText(tr("Are you sure you want to paste this text?"));
-    confirmation.setDetailedText(text);
-    confirmation.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    auto *confirmation = new QMessageBox(this);
+    confirmation->setAttribute(Qt::WA_DeleteOnClose);
+    confirmation->setWindowTitle(tr("Paste multiline text"));
+    confirmation->setText(tr("Are you sure you want to paste this text?"));
+    confirmation->setDetailedText(text);
+    confirmation->setStandardButtons(QMessageBox::Yes | QMessageBox::No);
     // Click "Show details..." to show those by default
-    const auto buttons = confirmation.buttons();
+    const auto buttons = confirmation->buttons();
     for( QAbstractButton * btn : buttons ) {
-        if (confirmation.buttonRole(btn) == QMessageBox::ActionRole && btn->text() == QMessageBox::tr("Show Details...")) {
+        if (confirmation->buttonRole(btn) == QMessageBox::ActionRole && btn->text() == QMessageBox::tr("Show Details...")) {
             Q_EMIT btn->clicked();
             break;
         }
     }
-    confirmation.setDefaultButton(QMessageBox::Yes);
-    confirmation.exec();
-    if (confirmation.standardButton(confirmation.clickedButton()) != QMessageBox::Yes) {
-        return false;
-    }
-    return true;
+    confirmation->setDefaultButton(QMessageBox::Yes);
+    return confirmation->exec() == QMessageBox::Yes;
 }
 
 void TerminalDisplay::setSelection(const QString& t)
@@ -3476,17 +3473,28 @@ void TerminalDisplay::dropEvent(QDropEvent* event)
 
 void TerminalDisplay::doDrag()
 {
-  dragInfo.state = diDragging;
   const QString text = selectedTextForCopy();
-  _screenWindow->clearSelection();
   if (text.isEmpty())
+  {
+    dragInfo.state = diNone;
     return;
-  dragInfo.dragObject = new QDrag(this);
+  }
+  auto *drag = new QDrag(this);
   QMimeData *mimeData = new QMimeData;
   mimeData->setText(text);
-  dragInfo.dragObject->setMimeData(mimeData);
-  dragInfo.dragObject->exec(Qt::CopyAction);
-  // Don't delete the QTextDrag object.  Qt will delete it when it's done with it.
+  drag->setMimeData(mimeData);
+
+  dragInfo.state = diDragging;
+  QPointer<TerminalDisplay> self(this);
+  // QDrag::cancel() is global, so only connect it for this drag's event loop.
+  const auto cancel = connect(this, &QObject::destroyed, drag, &QDrag::cancel);
+  const auto action = drag->exec(Qt::CopyAction);
+  if (!self)
+    return;
+  disconnect(cancel);
+  dragInfo.state = diNone;
+  if (action == Qt::CopyAction && _screenWindow)
+    _screenWindow->clearSelection();
 }
 
 void TerminalDisplay::outputSuspended(bool suspended)
@@ -3597,7 +3605,7 @@ bool AutoScrollHandler::eventFilter(QObject* watched,QEvent* event)
                 break;
         }
         case QEvent::MouseButtonRelease:
-            if (_timerId && (mouseEvent->buttons() & ~Qt::LeftButton))
+            if (_timerId && !(mouseEvent->buttons() & Qt::LeftButton))
             {
                 killTimer(_timerId);
                 _timerId = 0;

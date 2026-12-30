@@ -33,7 +33,6 @@
 //#include "konsole_export.h"
 #define KONSOLEPRIVATE_EXPORT
 
-class QDrag;
 class QDragEnterEvent;
 class QDropEvent;
 class QLabel;
@@ -631,7 +630,6 @@ protected:
     struct _dragInfo {
       DragState       state;
       QPoint          start;
-      QDrag           *dragObject;
     } dragInfo;
 
     // classifies the 'ch' into one of three categories
