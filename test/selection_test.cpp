@@ -29,8 +29,9 @@ int main(int argc, char **argv)
     const int cols = term.screenColumnsCount();
     const QByteArray full(cols, 'X');
     QByteArray data = full + "\r\nbeta\r\n";
-    for (int i = 0; i < 39; ++i)
+    for (int i = 0; i < 38; ++i)
         data += "row" + QByteArray::number(i) + "\r\n";
+    data += QStringLiteral("a\033[31m\u6f22\033[0mbc\r\n").toUtf8();
     data += QByteArray(cols + 1, 'w') + "\r\nbottom";
     if (write(term.getPtySlaveFd(), data.constData(), data.size()) != data.size()
         || !QTest::qWaitFor([&] { return scroll->maximum() == 44 - term.screenLinesCount(); }))
@@ -72,6 +73,11 @@ int main(int argc, char **argv)
 
     scroll->setValue(scroll->maximum());
     const int last = term.screenLinesCount() - 1;
+    // Start on the second cell of a colored wide character, or end on its first.
+    const int wide = last - 3;
+    check(drag({2,wide}, {{5,wide}}), QStringLiteral("bc"));
+    check(drag({0,wide}, {{1,wide+1}}, Qt::ControlModifier | Qt::AltModifier),
+          QStringLiteral("a\u6f22\nww"));
     check(drag({cols,last-2}, {{1,last-1}}), QStringLiteral("w"));
     check(drag({0,last}, {{cols,last+1}}), QStringLiteral("bottom"));
     const int row = term.screenLinesCount() - 5;
