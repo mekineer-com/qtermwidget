@@ -25,7 +25,13 @@
 // Qt
 #include <QTextStream>
 
-#include <string>
+// KDE
+//#include <kdebug.h>
+
+// Konsole
+#include "konsole_wcwidth.h"
+
+#include <cwctype>
 
 using namespace Konsole;
 PlainTextDecoder::PlainTextDecoder()
@@ -102,9 +108,7 @@ void PlainTextDecoder::decodeLine(const Character* const characters, int count, 
         }
     }
 
-    // A selection can start or end halfway through a wide character.
-    // Skip its zero continuation cell, not whatever follows the leading cell.
-    for (int i = 0; i < outputCount; ++i)
+    for (int i = 0; i < outputCount;)
     {
         if (characters[i].rendition & RE_EXTENDED_CHAR)
         {
@@ -112,15 +116,23 @@ void PlainTextDecoder::decodeLine(const Character* const characters, int count, 
             const uint* chars = ExtendedCharTable::instance.lookupExtendedChar(characters[i].character, extendedCharLength);
             if (chars)
             {
+                std::wstring str;
                 for (ushort nchar = 0; nchar < extendedCharLength; nchar++)
                 {
-                    plainText.push_back(chars[nchar]);
+                    str.push_back(chars[nchar]);
                 }
+                plainText += str;
+                i += qMax(1, string_width(str));
+            }
+            else
+            {
+                ++i;
             }
         }
-        else if (characters[i].character != 0)
+        else
         {
             plainText.push_back(characters[i].character);
+            i += qMax(1, konsole_wcwidth(characters[i].character));
         }
     }
     *_output << QString::fromStdWString(plainText);

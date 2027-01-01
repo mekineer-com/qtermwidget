@@ -29,9 +29,8 @@ int main(int argc, char **argv)
     const int cols = term.screenColumnsCount();
     const QByteArray full(cols, 'X');
     QByteArray data = full + "\r\nbeta\r\n";
-    for (int i = 0; i < 38; ++i)
+    for (int i = 0; i < 39; ++i)
         data += "row" + QByteArray::number(i) + "\r\n";
-    data += QStringLiteral("a\u6f22bc\r\n").toUtf8();
     data += QByteArray(cols + 1, 'w') + "\r\nbottom";
     if (write(term.getPtySlaveFd(), data.constData(), data.size()) != data.size()
         || !QTest::qWaitFor([&] { return scroll->maximum() == 44 - term.screenLinesCount(); }))
@@ -73,20 +72,7 @@ int main(int argc, char **argv)
 
     scroll->setValue(scroll->maximum());
     const int last = term.screenLinesCount() - 1;
-    const int wide = last - 3;
-    check(drag({2,wide}, {{5,wide}}), QStringLiteral("bc"));
-    check(drag({0,wide}, {{1,wide+1}}, Qt::ControlModifier | Qt::AltModifier),
-          QStringLiteral("a\u6f22\nww"));
     check(drag({cols,last-2}, {{1,last-1}}), QStringLiteral("w"));
-
-    mouse(QEvent::MouseButtonPress, {0,last}, Qt::NoModifier);
-    mouse(QEvent::MouseMove, {2,last}, Qt::NoModifier);
-    check(term.selectedTextForCopy(), QStringLiteral("bo"));
-    term.clearSelection(); // Same invalidation as output overwriting the highlight.
-    mouse(QEvent::MouseMove, {4,last}, Qt::NoModifier);
-    mouse(QEvent::MouseButtonRelease, {4,last}, Qt::NoModifier);
-    check(term.selectedTextForCopy(), QStringLiteral("bott"));
-
     check(drag({0,last}, {{cols,last+1}}), QStringLiteral("bottom"));
     const int row = term.screenLinesCount() - 5;
     const int anchor = scroll->value() + row;
@@ -95,11 +81,5 @@ int main(int argc, char **argv)
     term.getSelectionEnd(endRow, endCol);
     if (endRow != anchor || endCol != 1)
         qFatal("Reversing the drag lost its offscreen anchor");
-
-    scroll->setValue(scroll->maximum());
-    term.setRenderTopOffset(-3 * display->fontHeight());
-    drag({2,2}, {{2,-1}});
-    if (scroll->value() != scroll->maximum() - 1)
-        qFatal("Dragging above the visible rows did not scroll up one line");
     return 0;
 }

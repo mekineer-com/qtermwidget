@@ -621,11 +621,7 @@ void QTermWidget::setZoom(int step)
 {
     QFont font = m_impl->m_terminalDisplay->getVTFont();
 
-    const int size = font.pointSize() + step;
-    if (size < 1)
-        return;
-
-    font.setPointSize(size);
+    font.setPointSize(font.pointSize() + step);
     setTerminalFont(font);
 }
 
