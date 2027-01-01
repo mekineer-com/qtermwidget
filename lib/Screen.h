@@ -587,6 +587,8 @@ public:
     }
 
 private:
+    friend class TerminalDisplay;
+
     Screen(const Screen &) = delete;
     Screen &operator=(const Screen &) = delete;
 

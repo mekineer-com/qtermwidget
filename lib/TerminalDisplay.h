@@ -664,6 +664,7 @@ private slots:
     void tripleClickTimeout();  // resets possibleTripleClick
 
 private:
+    friend class AutoScrollHandler;
 
     // -- Drawing helpers --
 
@@ -867,8 +868,8 @@ private:
 
 
     MotionAfterPasting mMotionAfterPasting;
-    bool _confirmMultilinePaste;
-    bool _trimPastedTrailingNewlines;
+    bool _confirmMultilinePaste = false;
+    bool _trimPastedTrailingNewlines = false;
 
     struct InputMethodData
     {
@@ -908,7 +909,7 @@ protected:
     void timerEvent(QTimerEvent* event) override;
     bool eventFilter(QObject* watched,QEvent* event) override;
 private:
-    QWidget* widget() const { return static_cast<QWidget*>(parent()); }
+    TerminalDisplay* widget() const { return static_cast<TerminalDisplay*>(parent()); }
     int _timerId;
 };
 

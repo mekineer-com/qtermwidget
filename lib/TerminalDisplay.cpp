@@ -62,6 +62,7 @@
 //#include <config-apps.h>
 #include "Filter.h"
 #include "konsole_wcwidth.h"
+#include "Screen.h"
 #include "ScreenWindow.h"
 #include "TerminalCharacterDecoder.h"
 
@@ -1106,6 +1107,9 @@ void TerminalDisplay::updateImage()
 {
   if ( !_screenWindow )
       return;
+
+  if (_renderTopOffset < 0)
+      setRenderTopOffset(_renderTopOffset);
 
   // optimization - scroll the existing image where possible and
   // avoid expensive text drawing for parts of the image that
@@ -2352,6 +2356,9 @@ void TerminalDisplay::extendSelection( const QPoint& position )
                      tLy + _topMargin,
                    _usedColumns*_fontWidth-1,
                    _usedLines*_fontHeight-1);
+  textBounds.setTop(qMax(textBounds.top(), tLy));
+  if (textBounds.isEmpty())
+      return;
 
   // Adjust position within text area bounds.
   QPoint oldpos = pos;
@@ -2464,52 +2471,18 @@ void TerminalDisplay::extendSelection( const QPoint& position )
   std::optional<bool> endsAtLineBreak;
   if ( !_wordSelectionMode && !_lineSelectionMode )
   {
-    int i;
-    QChar selClass;
-
     bool left_not_right = ( here.y() < _iPntSelCorr.y() ||
        ( here.y() == _iPntSelCorr.y() && here.x() < _iPntSelCorr.x() ) );
     bool old_left_not_right = ( _pntSelCorr.y() < _iPntSelCorr.y() ||
        ( _pntSelCorr.y() == _iPntSelCorr.y() && _pntSelCorr.x() < _iPntSelCorr.x() ) );
     swapping = left_not_right != old_left_not_right;
 
-    // Find left (left_not_right ? from here : from start)
-    QPoint left = left_not_right ? here : _iPntSelCorr;
-
-    // Find left (left_not_right ? from start : from here)
-    QPoint right = left_not_right ? _iPntSelCorr : here;
-    if ( right.x() > 0 && !_columnSelectionMode )
-    {
-      i = loc(right.x(),right.y());
-      if (i>=0 && i<=_imageSize) {
-        selClass = charClass(_image[i-1]);
-       /* if (selClass == ' ')
-        {
-          while ( right.x() < _usedColumns-1 && charClass(_image[i+1]) == selClass && (right.y()<_usedLines-1) &&
-                          !(_lineProperties[right.y()] & LINE_WRAPPED))
-          { i++; right.rx()++; }
-          if (right.x() < _usedColumns-1)
-            right = left_not_right ? _iPntSelCorr : here;
-          else
-            right.rx()++;  // will be balanced later because of offset=-1;
-        }*/
-      }
-    }
-
+    ohere = _iPntSelCorr;
+    offset = left_not_right ? 0 : -1;
     if (!_columnSelectionMode)
     {
-      startsAtLineBreak = left.x() == _usedColumns;
-      endsAtLineBreak = right.x() == 0;
-    }
-
-    // Pick which is start (ohere) and which is extension (here)
-    if ( left_not_right )
-    {
-      here = left; ohere = right; offset = 0;
-    }
-    else
-    {
-      here = right; ohere = left; offset = -1;
+      startsAtLineBreak = (left_not_right ? here : ohere).x() == _usedColumns;
+      endsAtLineBreak = (left_not_right ? ohere : here).x() == 0;
     }
   }
 
@@ -2517,7 +2490,8 @@ void TerminalDisplay::extendSelection( const QPoint& position )
 
   if (here == ohere) return; // It's not left, it's not right.
 
-  if ( _actSel < 2 || swapping )
+  // Output can erase the highlight without ending the drag.
+  if ( _actSel < 2 || swapping || !_screenWindow->screen()->isSelectionValid() )
   {
     if ( _columnSelectionMode && !_lineSelectionMode && !_wordSelectionMode )
     {
@@ -3343,12 +3317,19 @@ void TerminalDisplay::makeImage()
 
 void TerminalDisplay::setRenderTopOffset(int pixels)
 {
-  if (_renderTopOffset == pixels)
-  {
-    return;
-  }
   _renderTopOffset = pixels;
-  _topMargin = _topBaseMargin + _renderTopOffset;
+  // A fresh prompt has blank rows below it. Use those before clipping the top.
+  if (pixels < 0 && _screenWindow && _screenWindow->screen()->getHistLines() == 0)
+  {
+      const auto *screen = _screenWindow->screen();
+      for (int row = screen->getLines() - 1; row > screen->getCursorY() && pixels < 0; --row)
+      {
+          if (!screen->screenLines[row].isEmpty()) break;
+          pixels = qMin(0, pixels + _fontHeight);
+      }
+  }
+  if (_topMargin == _topBaseMargin + pixels) return;
+  _topMargin = _topBaseMargin + pixels;
   update();
 }
 
@@ -3570,12 +3551,14 @@ void AutoScrollHandler::timerEvent(QTimerEvent* event)
     if (event->timerId() != _timerId)
         return;
 
+    // Keep a local Shift-drag out of the application's mouse reports.
+    const bool shiftSelection = widget()->_actSel && !widget()->_mouseMarks;
     QMouseEvent mouseEvent(QEvent::MouseMove,
                            widget()->mapFromGlobal(QCursor::pos()),
                            QCursor::pos(),
                            Qt::NoButton,
                            Qt::LeftButton,
-                           Qt::NoModifier);
+                           shiftSelection ? Qt::ShiftModifier : Qt::NoModifier);
 
     QApplication::sendEvent(widget(),&mouseEvent);
 }
@@ -3589,9 +3572,12 @@ bool AutoScrollHandler::eventFilter(QObject* watched,QEvent* event)
     {
         case QEvent::MouseMove:
         {
-            bool mouseInWidget = widget()->rect().contains(mouseEvent->pos());
+            const auto *display = widget();
+            QRect visible = display->rect();
+            if (display->_actSel)
+                visible.adjust(0, 0, 0, display->_renderTopOffset - display->_renderBottomReserve);
 
-            if (mouseInWidget)
+            if (visible.contains(mouseEvent->pos()))
             {
                 if (_timerId)
                     killTimer(_timerId);
